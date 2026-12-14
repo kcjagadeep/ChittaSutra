@@ -1,0 +1,116 @@
+{
+  "dataset": "data/cortex_1000_visual_signal.csv",
+  "totalParams": 55296,
+  "config": {
+    "hiddenDim": 64,
+    "numExperts": 4,
+    "topK": 2,
+    "batchSize": 16,
+    "totalSteps": 1200,
+    "epochs": 24,
+    "lr": 0.012,
+    "weightDecay": 0.005,
+    "sparseGrad": true
+  },
+  "timing": {
+    "elapsedMs": 3159.4,
+    "stepsPerSec": 379.82,
+    "samplesPerSec": 6077.1
+  },
+  "initialValMse": 0.575112,
+  "bestStep": 900,
+  "bestValMse": 0.080118,
+  "verifiedReloadValMse": 0.080118,
+  "perRegimeValMse": {
+    "Gaussian Spot": 0.005999,
+    "Tilted Stripe Wave": 0.164508,
+    "Ring / Annulus": 0.021309,
+    "Quadrant / Checker": 0.116918
+  },
+  "expertFireCounts": [
+    799,
+    586,
+    510,
+    533
+  ],
+  "history": [
+    {
+      "step": 1,
+      "epoch": 0.02,
+      "trainMse": 0.5733,
+      "valMse": 0.357973
+    },
+    {
+      "step": 100,
+      "epoch": 2,
+      "trainMse": 0.097619,
+      "valMse": 0.094912
+    },
+    {
+      "step": 200,
+      "epoch": 4,
+      "trainMse": 0.071563,
+      "valMse": 0.085849
+    },
+    {
+      "step": 300,
+      "epoch": 6,
+      "trainMse": 0.050136,
+      "valMse": 0.080741
+    },
+    {
+      "step": 400,
+      "epoch": 8,
+      "trainMse": 0.066982,
+      "valMse": 0.080471
+    },
+    {
+      "step": 500,
+      "epoch": 10,
+      "trainMse": 0.06329,
+      "valMse": 0.080382
+    },
+    {
+      "step": 600,
+      "epoch": 12,
+      "trainMse": 0.056676,
+      "valMse": 0.080419
+    },
+    {
+      "step": 700,
+      "epoch": 14,
+      "trainMse": 0.076919,
+      "valMse": 0.080618
+    },
+    {
+      "step": 800,
+      "epoch": 16,
+      "trainMse": 0.089819,
+      "valMse": 0.080995
+    },
+    {
+      "step": 900,
+      "epoch": 18,
+      "trainMse": 0.075524,
+      "valMse": 0.080118
+    },
+    {
+      "step": 1000,
+      "epoch": 20,
+      "trainMse": 0.050913,
+      "valMse": 0.08019
+    },
+    {
+      "step": 1100,
+      "epoch": 22,
+      "trainMse": 0.06004,
+      "valMse": 0.080641
+    },
+    {
+      "step": 1200,
+      "epoch": 24,
+      "trainMse": 0.044512,
+      "valMse": 0.080931
+    }
+  ]
+}
