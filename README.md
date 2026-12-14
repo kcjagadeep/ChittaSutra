@@ -157,7 +157,9 @@ ChittaSutra/
 
 ---
 
-## Roadmap
+## Roadmap (research phase)
+
+> 🔬 These items are still being researched and prototyped. Scope and timelines may change.
 
 - [ ] Test 02: train on real MNIST (`ylecun/mnist`) and report true test accuracy
 - [ ] Optional Web Worker / `worker_threads` data-parallel training across CPU cores
