@@ -1,0 +1,21 @@
+{
+  "name": "chittasutra",
+  "version": "0.1.0",
+  "description": "ChittaSutra — Zero-dependency pure-JavaScript CPU neural training & Top-K sparse MoE framework",
+  "license": "MIT",
+  "author": "KC Jagadeep",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kcjagadeep/ChittaSutra.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "verify:framework": "node scripts/verify-framework.mjs",
+    "test01:gen": "node tests/test_01_visual_signal_24x24/scripts/generate-cortex-csv.mjs",
+    "test01:verify": "node tests/test_01_visual_signal_24x24/scripts/verify-cortex-csv.mjs",
+    "test01:train": "node tests/test_01_visual_signal_24x24/scripts/train-cortex-csv.mjs"
+  }
+}
