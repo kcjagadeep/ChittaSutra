@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.log
+*.parquet
+*.ogcd
+gemini-code-*
+
+# Regenerate with: npm run test01:gen (seeded, byte-for-byte reproducible)
+tests/test_01_visual_signal_24x24/data/*.csv
