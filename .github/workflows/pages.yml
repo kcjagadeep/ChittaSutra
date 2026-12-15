@@ -1,0 +1,54 @@
+# Builds the draw-a-digit demo and publishes it to GitHub Pages on every push to main.
+# Live at https://kcjagadeep.github.io/ChittaSutra/
+name: Deploy demo to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Zero dependencies: there is no npm install step
+      - name: Run tests
+        run: |
+          npm run test:io
+          npm run verify:framework
+
+      - name: Build demo site
+        run: |
+          node scripts/build-mnist-demo.mjs --external --out _site/index.html
+          cp off_grid_cortex_real_data_testbench.html _site/testbench.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
