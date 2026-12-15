@@ -102,10 +102,19 @@ export class CpuTrainer {
   }
 
   /**
-   * Runs full multi-epoch CPU training and returns metrics + best checkpoint.
-   * @param {{ checkpointPath?: string, metricsPath?: string }} [savePaths]
+   * Runs multi-epoch CPU training and returns metrics + best checkpoint.
+   *
+   * Resumable: pass `statePath` (and optionally `maxSeconds`). When the time budget
+   * would be exceeded, training stops at the next epoch boundary, saves the full
+   * state (weights, AdamW moments, progress, history, best checkpoint) and returns
+   * `{ paused: true }`. Calling `fit()` again with the same `statePath` continues
+   * exactly where it stopped, with identical results to an uninterrupted run.
+   *
+   * @param {{ checkpointPath?: string, metricsPath?: string, statePath?: string, maxSeconds?: number }} [savePaths]
+   * @returns {{ summary: object | null, bestCheckpoint: object, paused: boolean, epochsDone: number }}
    */
   fit(savePaths = {}) {
+    const sessionStart = performance.now();
     const trainCount = this.trainData.count;
     const stepsPerEpoch = Math.max(1, Math.floor(trainCount / this.batchSize));
     const totalSteps = stepsPerEpoch * this.epochs;
@@ -118,26 +127,107 @@ export class CpuTrainer {
     const yBuf = new Float32Array(this.batchSize * this.trainData.targetDim);
     const isCls = this.trainData.task === 'classification';
 
-    const initialVal = this.evaluate(this.valData);
-    let bestValLoss = initialVal.loss;
-    let bestValAcc = initialVal.accuracy;
-    let bestEpoch = 0;
-    let bestCheckpoint = this.model.toCheckpoint();
-
-    const history = [];
+    let startEpoch = 1;
     let globalStep = 0;
     let totalSamples = 0;
-    const tStart = performance.now();
+    let trainMs = 0;
+    let history = [];
+    let initialVal;
+    let bestValLoss;
+    let bestValAcc;
+    let bestEpoch = 0;
+    let bestCheckpoint;
 
-    for (let epoch = 1; epoch <= this.epochs; epoch++) {
-      // Seeded shuffle each epoch
-      for (let i = trainCount - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        const tmp = indices[i];
-        indices[i] = indices[j];
-        indices[j] = tmp;
+    const resumed = savePaths.statePath && fs.existsSync(savePaths.statePath);
+    if (resumed) {
+      const st = JSON.parse(fs.readFileSync(savePaths.statePath, 'utf8'));
+      if (st.format !== 'chittasutra-trainer-state-v1') throw new Error('Unknown trainer state format');
+      if (st.epochs !== this.epochs || st.batchSize !== this.batchSize || st.seed !== this.seed || st.trainCount !== trainCount) {
+        throw new Error('Trainer state does not match this configuration; delete it to start over');
+      }
+      const params = this.model.allParams();
+      params.forEach((p, i) => p.data.set(decodeF32(st.params[i])));
+      this.optimizer.t = st.optimizer.t;
+      st.optimizer.m.forEach((m, i) => this.optimizer.m[i].set(decodeF32(m)));
+      st.optimizer.v.forEach((v, i) => this.optimizer.v[i].set(decodeF32(v)));
+      if (st.fireCounts) this.model.fireCounts = st.fireCounts.slice();
+      if (st.memory && this.model.workingMemory) {
+        this.model.workingMemory.set(decodeF32(st.memory.working));
+        this.model.episodic.data.set(decodeF32(st.memory.episodic));
+        this.model.episodic.cursor = st.memory.cursor;
+        this.model.episodic.count = st.memory.count;
+      }
+      startEpoch = st.epochsDone + 1;
+      globalStep = st.globalStep;
+      totalSamples = st.totalSamples;
+      trainMs = st.trainMs;
+      history = st.history;
+      initialVal = st.initialVal;
+      bestValLoss = st.bestValLoss;
+      bestValAcc = st.bestValAcc;
+      bestEpoch = st.bestEpoch;
+      bestCheckpoint = st.bestCheckpoint;
+      // Replay the shuffles of completed epochs so the data order is identical
+      for (let e = 1; e < startEpoch; e++) shuffleInPlace(indices, rng);
+    } else {
+      initialVal = this.evaluate(this.valData);
+      bestValLoss = initialVal.loss;
+      bestValAcc = initialVal.accuracy;
+      bestCheckpoint = this.model.toCheckpoint();
+    }
+
+    const saveState = (epochsDone) => {
+      const params = this.model.allParams();
+      const state = {
+        format: 'chittasutra-trainer-state-v1',
+        epochs: this.epochs,
+        batchSize: this.batchSize,
+        seed: this.seed,
+        trainCount,
+        epochsDone,
+        globalStep,
+        totalSamples,
+        trainMs,
+        history,
+        initialVal,
+        bestValLoss,
+        bestValAcc,
+        bestEpoch,
+        bestCheckpoint,
+        fireCounts: this.model.fireCounts.slice(),
+        memory: this.model.workingMemory
+          ? {
+              working: encodeF32(this.model.workingMemory),
+              episodic: encodeF32(this.model.episodic.data),
+              cursor: this.model.episodic.cursor,
+              count: this.model.episodic.count
+            }
+          : null,
+        params: params.map((p) => encodeF32(p.data)),
+        optimizer: {
+          t: this.optimizer.t,
+          m: this.optimizer.m.map(encodeF32),
+          v: this.optimizer.v.map(encodeF32)
+        }
+      };
+      fs.mkdirSync(path.dirname(savePaths.statePath), { recursive: true });
+      const tmp = `${savePaths.statePath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(state));
+      fs.renameSync(tmp, savePaths.statePath);
+    };
+
+    let lastEpochMs = 0;
+    for (let epoch = startEpoch; epoch <= this.epochs; epoch++) {
+      // Stop before an epoch that would overrun the session's time budget
+      if (savePaths.statePath && savePaths.maxSeconds && epoch > startEpoch) {
+        const usedMs = performance.now() - sessionStart;
+        if (usedMs + lastEpochMs * 1.15 > savePaths.maxSeconds * 1000) {
+          saveState(epoch - 1);
+          return { summary: null, bestCheckpoint, paused: true, epochsDone: epoch - 1 };
+        }
       }
 
+      shuffleInPlace(indices, rng);
       const epStart = performance.now();
       let epLossSum = 0;
       let epAccSum = 0;
@@ -184,6 +274,8 @@ export class CpuTrainer {
 
       const epMs = performance.now() - epStart;
       const valRes = this.evaluate(this.valData);
+      lastEpochMs = performance.now() - epStart;
+      trainMs += lastEpochMs;
       const trainLoss = epLossSum / stepsPerEpoch;
       const trainAcc = isCls ? epAccSum / stepsPerEpoch : null;
 
@@ -215,7 +307,6 @@ export class CpuTrainer {
       if (this.onEpochEnd) this.onEpochEnd(record);
     }
 
-    const totalMs = performance.now() - tStart;
     const summary = {
       totalParams: this.model.allParams().reduce((acc, p) => acc + p.data.length, 0),
       task: this.trainData.task,
@@ -224,15 +315,16 @@ export class CpuTrainer {
       epochs: this.epochs,
       batchSize: this.batchSize,
       totalSteps: globalStep,
-      elapsedMs: Number(totalMs.toFixed(1)),
-      avgStepsPerSec: Number(((globalStep / totalMs) * 1000).toFixed(1)),
-      avgSamplesPerSec: Number(((totalSamples / totalMs) * 1000).toFixed(0)),
+      elapsedMs: Number(trainMs.toFixed(1)),
+      avgStepsPerSec: Number(((globalStep / trainMs) * 1000).toFixed(1)),
+      avgSamplesPerSec: Number(((totalSamples / trainMs) * 1000).toFixed(0)),
       initialValLoss: Number(initialVal.loss.toFixed(6)),
       initialValAcc: initialVal.accuracy !== null ? Number(initialVal.accuracy.toFixed(5)) : null,
       bestEpoch,
       bestValLoss: Number(bestValLoss.toFixed(6)),
       bestValAcc: bestValAcc !== null ? Number(bestValAcc.toFixed(5)) : null,
       expertFireCounts: this.model.fireCounts.slice(),
+      resumed: Boolean(resumed),
       history
     };
 
@@ -248,7 +340,28 @@ export class CpuTrainer {
       fs.mkdirSync(path.dirname(savePaths.metricsPath), { recursive: true });
       fs.writeFileSync(savePaths.metricsPath, JSON.stringify(summary, null, 2), 'utf8');
     }
+    if (savePaths.statePath) saveState(this.epochs);
 
-    return { summary, bestCheckpoint };
+    return { summary, bestCheckpoint, paused: false, epochsDone: this.epochs };
   }
+}
+
+function shuffleInPlace(indices, rng) {
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = indices[i];
+    indices[i] = indices[j];
+    indices[j] = tmp;
+  }
+}
+
+function encodeF32(arr) {
+  return Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength).toString('base64');
+}
+
+function decodeF32(b64) {
+  const buf = Buffer.from(b64, 'base64');
+  const out = new Float32Array(buf.byteLength / 4);
+  new Uint8Array(out.buffer).set(buf);
+  return out;
 }
