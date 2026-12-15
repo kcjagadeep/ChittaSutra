@@ -290,30 +290,29 @@ The milestones I'm working toward are small convolutional vision models, a tiny 
 
 > 🔬 Everything below is still being researched and prototyped. The order shows priority, not dates, and scope may change as experiments come in.
 
-**Done**
+**Available now**
 
-- [x] Zero-dependency CPU training engine with Top-K experts, verified by finite-difference gradient checks
+- [x] Zero-dependency CPU training engine with Top-K experts, verified by finite-difference gradient checks and validated on real MNIST (98.32% test accuracy)
 - [x] Zero-dependency data I/O: Parquet, Snappy, Thrift, PNG and safetensors, checked pixel for pixel against `pyarrow` + Pillow
 - [x] Bit-identical pause and resume for long training runs
-- [x] Test 02: real MNIST at **98.32%** test accuracy, trained in 4.9 minutes on one laptop CPU core ([details](tests/test_02_mnist/README.md))
-- [x] Draw-a-digit demo, live on [GitHub Pages](https://kcjagadeep.github.io/ChittaSutra/)
+- [x] Portable inference: safetensors export and a `CortexClassifier` that runs in browsers, Web Workers and Node.js
+- [x] Deployment-style evaluation: per-sample accuracy, confusion matrix and latency
 
-**Next: make what exists stronger**
+**Next: strengthen the core**
 
 - [ ] Expert load balancing, so experts really specialise (Test 02 showed one expert always on)
-- [ ] Data augmentation (small shifts and rotations) and dropout, aiming past 99% on MNIST
+- [ ] Regularisation: data augmentation (small shifts and rotations) and dropout
 - [ ] Stacked hidden layers (2–4) for problems that need more depth
 - [ ] Multi-core training with `worker_threads` in Node.js and Web Workers in browsers
-- [ ] A browser-ready training bundle (no `node:fs` in the core), with `.ogcd` storage in IndexedDB, then used by the testbench in place of its inline copy
-- [ ] Publish the MNIST model and demo on Hugging Face, and the library on npm as `chittasutra`
+- [ ] Browser-ready training (no `node:fs` in the core), with `.ogcd` datasets stored in IndexedDB
 
 **Later: research toward today's out-of-scope workloads**
 
 - [ ] Self-learn mode: online and continual learning with a replay buffer, a held-out guardrail and automatic rollback
 - [ ] Quantised int8 inference and training
-- [ ] Small 2D convolution and lightweight sequence layers
-- [ ] Test 03: a character-level name generator
-- [ ] Test 04: a tiny frame-by-frame text-to-speech model with a pure-JavaScript Griffin-Lim vocoder
+- [ ] Small 2D convolution layers
+- [ ] Lightweight sequence layers for character-level text models
+- [ ] Pure-JavaScript audio pipeline: STFT and mel features, plus a Griffin-Lim vocoder for frame-level speech synthesis
 
 ---
 
