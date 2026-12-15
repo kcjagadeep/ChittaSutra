@@ -1,0 +1,235 @@
+{
+  "run": "h256-e4",
+  "dataset": "ylecun/mnist (Hugging Face)",
+  "protocol": "best epoch chosen on 5k validation split; test set evaluated once, one image at a time",
+  "config": {
+    "hiddenDim": 256,
+    "numExperts": 4,
+    "topK": 2,
+    "epochs": 15,
+    "batchSize": 64,
+    "lr": 0.003,
+    "minLr": 0.0001,
+    "weightDecay": 0.0005,
+    "valCount": 5000,
+    "seed": 2026
+  },
+  "totalParams": 469834,
+  "activeParamsPerSample": 338250,
+  "checkpointBytes": 9710509,
+  "hardware": {
+    "cpu": "Apple Silicon",
+    "logicalCores": 4,
+    "threadsUsed": 1,
+    "platform": "linux 6.8.0-149-generic",
+    "arch": "arm64",
+    "memoryGB": 4.2,
+    "node": "v22.23.5",
+    "gpu": "none"
+  },
+  "training": {
+    "epochs": 15,
+    "bestEpoch": 11,
+    "bestValAcc": 0.9858,
+    "wallClockSeconds": 290.2,
+    "avgSamplesPerSec": 2841
+  },
+  "test": {
+    "images": 10000,
+    "correct": 9846,
+    "accuracy": 0.9846,
+    "errorRate": 0.0154,
+    "avgLatencyMs": 0.0919,
+    "perClass": [
+      {
+        "label": 0,
+        "support": 980,
+        "recall": 0.9908,
+        "precision": 0.9878
+      },
+      {
+        "label": 1,
+        "support": 1135,
+        "recall": 0.9938,
+        "precision": 0.993
+      },
+      {
+        "label": 2,
+        "support": 1032,
+        "recall": 0.9845,
+        "precision": 0.9807
+      },
+      {
+        "label": 3,
+        "support": 1010,
+        "recall": 0.9861,
+        "precision": 0.9746
+      },
+      {
+        "label": 4,
+        "support": 982,
+        "recall": 0.9847,
+        "precision": 0.9837
+      },
+      {
+        "label": 5,
+        "support": 892,
+        "recall": 0.9798,
+        "precision": 0.9853
+      },
+      {
+        "label": 6,
+        "support": 958,
+        "recall": 0.9854,
+        "precision": 0.9906
+      },
+      {
+        "label": 7,
+        "support": 1028,
+        "recall": 0.9796,
+        "precision": 0.9853
+      },
+      {
+        "label": 8,
+        "support": 974,
+        "recall": 0.9784,
+        "precision": 0.9835
+      },
+      {
+        "label": 9,
+        "support": 1009,
+        "recall": 0.9812,
+        "precision": 0.9812
+      }
+    ],
+    "confusion": [
+      [
+        971,
+        0,
+        2,
+        1,
+        0,
+        0,
+        2,
+        0,
+        2,
+        2
+      ],
+      [
+        0,
+        1128,
+        2,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1016,
+        4,
+        1,
+        0,
+        0,
+        5,
+        4,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        996,
+        0,
+        5,
+        0,
+        3,
+        3,
+        1
+      ],
+      [
+        1,
+        0,
+        5,
+        0,
+        967,
+        0,
+        2,
+        2,
+        0,
+        5
+      ],
+      [
+        2,
+        0,
+        0,
+        9,
+        1,
+        874,
+        2,
+        1,
+        1,
+        2
+      ],
+      [
+        2,
+        3,
+        0,
+        1,
+        4,
+        3,
+        944,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        9,
+        4,
+        0,
+        0,
+        0,
+        1007,
+        1,
+        4
+      ],
+      [
+        3,
+        1,
+        1,
+        6,
+        2,
+        1,
+        1,
+        2,
+        953,
+        4
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        8,
+        3,
+        1,
+        1,
+        3,
+        990
+      ]
+    ],
+    "expertUse": [
+      4903,
+      10000,
+      5046,
+      51
+    ]
+  },
+  "finishedAt": "2026-12-15T19:17:07.475Z"
+}
