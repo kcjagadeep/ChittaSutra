@@ -1,0 +1,24 @@
+{
+  "model_type": "chittasutra-cortex-classifier",
+  "framework": "ChittaSutra",
+  "inputDim": 784,
+  "hiddenDim": 256,
+  "outputDim": 10,
+  "numExperts": 8,
+  "topK": 2,
+  "routing": "per-input Top-K softmax over expert scores",
+  "activation": "relu",
+  "labels": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "input_preprocessing": "grayscale 28x28, values / 255; digit fitted into 20x20 and centred by mass (MNIST style)"
+}
