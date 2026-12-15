@@ -1,7 +1,7 @@
 {
   "name": "chittasutra",
   "version": "0.1.0",
-  "description": "ChittaSutra — Zero-dependency pure-JavaScript CPU neural training & Top-K sparse MoE framework",
+  "description": "ChittaSutra \u2014 Zero-dependency pure-JavaScript CPU neural training & Top-K sparse MoE framework",
   "license": "MIT",
   "author": "KC Jagadeep",
   "repository": {
@@ -16,6 +16,14 @@
     "verify:framework": "node scripts/verify-framework.mjs",
     "test01:gen": "node tests/test_01_visual_signal_24x24/scripts/generate-cortex-csv.mjs",
     "test01:verify": "node tests/test_01_visual_signal_24x24/scripts/verify-cortex-csv.mjs",
-    "test01:train": "node tests/test_01_visual_signal_24x24/scripts/train-cortex-csv.mjs"
+    "test01:train": "node tests/test_01_visual_signal_24x24/scripts/train-cortex-csv.mjs",
+    "data:inspect": "node scripts/parquet-to-ogcd.mjs --inspect",
+    "data:convert": "node scripts/parquet-to-ogcd.mjs",
+    "test02:prepare": "node scripts/parquet-to-ogcd.mjs --input tests/test_02_mnist/data/raw/train-00000-of-00001.parquet --output tests/test_02_mnist/data/mnist_train.ogcd && node scripts/parquet-to-ogcd.mjs --input tests/test_02_mnist/data/raw/test-00000-of-00001.parquet --output tests/test_02_mnist/data/mnist_test.ogcd",
+    "test:io": "node tests/io/test-io.mjs",
+    "test02:train": "node tests/test_02_mnist/scripts/train-mnist.mjs",
+    "model:export": "node scripts/export-safetensors.mjs",
+    "test02:export": "node scripts/export-safetensors.mjs --checkpoint tests/test_02_mnist/outputs/h256-e8/checkpoint.json --report tests/test_02_mnist/outputs/h256-e8/report.json --output models/chittasutra-mnist/model.safetensors",
+    "demo:build": "node scripts/build-mnist-demo.mjs"
   }
 }
