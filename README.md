@@ -74,6 +74,55 @@ Reproduce on your own machine with `npm run verify:framework`.
 
 ---
 
+## Where ChittaSutra fits
+
+Mainstream ML stacks skip a niche, and ChittaSutra is built for it: training and adapting compact models, from about 10K to 2M parameters, directly inside a standard JavaScript runtime. It doesn't need Python, a GPU, native binaries or network access. It doesn't try to compete with PyTorch and CUDA on large foundation models.
+
+| Design choice | Why it matters in production | Best-fit workloads |
+| --- | --- | --- |
+| **Zero-dependency ES modules** | Runs wherever Node.js 18+ or a browser runs, and passes strict security and supply-chain reviews | Air-gapped systems, browser apps, locked-down enterprise servers |
+| **Top-K Mixture-of-Experts + sparse AdamW** | Adds model capacity while only computing and updating the K experts chosen for each input | Data with distinct regimes: user segments, machine states, seasonal shifts |
+| **Zero-allocation hot loop** | Pre-allocated buffers mean no garbage-collection pauses during training | Continuous learning, low-RAM edge devices, real-time telemetry |
+| **Episodic memory ring buffer** | Carries context across batches by dot-product recall, without the cost of recurrence or attention | Session streams, sequential anomaly detection, stateful logs |
+| **`.ogcd` Uint8 dataset format** | A quarter of the memory of float arrays, normalised on the fly as batches are read | Constrained IoT gateways, local on-device storage |
+
+### Five real-world use cases
+
+**1. Privacy-first personalisation, on device and in the browser.** Apps, desktop tools and browser extensions that adapt to one person's habits without uploading their raw data to cloud GPUs. Examples include typing rhythm, workflow patterns, sorting their own documents or photos, and categorising personal spending. Training and prediction stay on the user's machine, and `.ogcd` keeps local storage small.
+*Status: partly ready.* Prediction runs in any browser today, as the [live demo](https://kcjagadeep.github.io/ChittaSutra/) shows. Training on the user's machine works in Node.js, including desktop apps built on it. Training inside a browser tab with the library itself is on the roadmap.
+
+**2. Multi-regime IoT, sensor telemetry and edge gateways.** Industrial sensors, energy meters, POS terminals or Raspberry Pi-class gateways whose operating conditions switch between distinct modes, such as idle, normal load, peak surge and fault. Top-K routing can send each regime to its own experts while keeping single-core compute low: the 784 → 128 → 10 benchmark trains at 5,587 samples/s on one core of a 2-vCPU cloud VM. With no native bindings, updating a mixed fleet of ARM and x86 devices means copying plain JS files.
+*Status: partly ready.* It runs on any Node.js 18+ device today. In Test 02 the router kept one expert always on, though, so true regime specialisation waits on the expert load-balancing work in the roadmap.
+
+**3. Adaptive micro-models inside Node.js backends.** Web and e-commerce backends that need small, regularly retrained models without a separate Python or GPU service. Examples include bot and fraud scoring, click-stream intent, dynamic rate limits and churn risk. Teams can train in an existing Node.js worker on a 1–2 vCPU server and keep data, training, monitoring and model files in one language.
+*Status: ready for scheduled retraining.* CSV, `.ogcd` and Parquet data, `CpuTrainer` with checkpoints and pause/resume, safetensors export and per-sample metrics all work today. A built-in mode that keeps learning from live traffic is still research.
+
+**4. Air-gapped, regulated and high-audit environments.** Defence contractors, banking and fintech enclaves, healthcare networks and government labs where internet access is off, `pip install` from public registries is banned, and every third-party dependency needs a security review. ChittaSutra has no dependencies at all, is about 3,300 lines of readable JavaScript, checks its gradients against finite differences and ships 21 I/O tests. A security engineer can review it in a day and run it fully offline.
+*Status: ready.*
+
+**5. ML education, labs and interactive demos.** University courses, bootcamps and workshops that teach how backpropagation, sparse expert routing, learning-rate schedules and memory recall really work. Students don't lose hours to CUDA versions, Python environments or broken wheel builds. They open the testbench HTML file on a classroom laptop and watch expert routing, working memory and loss curves live, or draw digits in the demo and see which experts fire.
+*Status: ready.*
+
+### What v0.1.0 supports today
+
+| Area | Supported now | Not yet |
+| --- | --- | --- |
+| Runtime | Training on **Node.js 18+** (tested on Node 22, Apple Silicon and x86 Linux). Prediction in any modern browser, Web Worker or Node.js | Training through the library inside a browser tab (the testbench uses its own inline engine) |
+| Model | `FastCortexModel`: input → hidden ReLU layer → Top-K of N residual experts → output. Classification and regression, with optional episodic memory | Stacked hidden layers, convolution, attention, recurrence |
+| Training | Sparse AdamW, warmup + cosine schedule, gradient clipping, best-checkpoint selection, bit-identical pause/resume | Multi-core training, dropout and augmentation, expert load balancing |
+| Data | CSV, `.ogcd`, Parquet (Snappy, GZIP, Brotli; ZSTD on Node 22.15+), PNG | JPEG/WebP decoding, Parquet list columns, datasets larger than RAM |
+| Export and inference | safetensors + `config.json`; `CortexClassifier` runs anywhere JavaScript runs | Quantised (int8) weights |
+| Hardware | One CPU core per training run | SIMD, GPU |
+
+---
+
+## Practical boundaries (where not to use it)
+
+- **Sweet spot:** tabular records, time-series windows, sensor vectors and compact spatial grids (such as `24×24` or `28×28` signals), with models up to a few million parameters. As a guide, MNIST-sized work (60,000 samples, under a million parameters) trains in minutes on a laptop, while a 10-million-parameter model sees only a few hundred thousand samples per hour.
+- **Out of scope today:** high-resolution computer vision, transformer and LLM pretraining, workloads that need heavy convolutional stacks, and anything that relies on multi-GPU tensor parallelism. Without SIMD intrinsics or GPU tensor cores, large dense matrix multiplications in pure JavaScript stay orders of magnitude slower than native C++ and CUDA runtimes.
+
+---
+
 ## Zero-dependency data I/O
 
 Real datasets usually arrive as Parquet files full of PNG images, which normally means installing Python, `pyarrow` and Pillow. ChittaSutra reads them with its own pure-JavaScript decoders, built only on `node:zlib`:
@@ -93,7 +142,7 @@ On MNIST it converts all 70,000 images in about 1.5 seconds, and every pixel and
 
 ## Draw-a-digit demo
 
-**Live: [kcjagadeep.github.io/ChittaSutra](https://kcjagadeep.github.io/ChittaSutra/)** (the [training testbench](https://kcjagadeep.github.io/ChittaSutra/testbench.html) is there too). It is rebuilt and published by GitHub Actions on every push to `main`, after the tests pass.
+**Live: [kcjagadeep.github.io/ChittaSutra](https://kcjagadeep.github.io/ChittaSutra/)**. It is rebuilt and published by GitHub Actions on every push to `main`, after the tests pass.
 
 To run it locally, run `npm run demo:build`, then open `demo/mnist/index.html` straight from disk (no server needed): draw a digit and the Test 02 model (98.32% on MNIST) recognises it in your browser in a fraction of a millisecond, showing its confidence for every digit, the 28×28 image it sees and which experts it used.
 
@@ -221,16 +270,50 @@ ChittaSutra/
 
 ---
 
+## Vision
+
+I'm starting ChittaSutra small on purpose. My long-term goal is a **CPU-first model framework whose architecture, not raw hardware, does the heavy lifting**, so that the workloads listed as out of scope today become practical on ordinary CPUs.
+
+The idea behind it: most of the compute in today's models goes into parameters that don't matter for a given input. A framework designed around that fact, from the first line, can close much of the gap with GPUs:
+
+- **Compute only what an input needs.** Extend conditional computation and sparse experts from one layer to whole networks.
+- **Use every core.** Train in parallel across worker threads on the CPUs people already own.
+- **Use smaller numbers.** Quantised int8 weights and activations that fit in CPU caches.
+- **Respect the memory hierarchy.** Cache-aware kernels, and datasets streamed from disk instead of held in RAM.
+- **Keep learning where the model runs.** Online and continual learning with replay and safety checks, so a model can adapt on the device it lives on.
+
+The milestones I'm working toward are small convolutional vision models, a tiny text-to-speech engine and character-level language models. Each one should train on a laptop CPU, in plain JavaScript, and stay auditable end to end.
+
+---
+
 ## Roadmap (research phase)
 
-> 🔬 These items are still being researched and prototyped. Scope and timelines may change.
+> 🔬 Everything below is still being researched and prototyped. The order shows priority, not dates, and scope may change as experiments come in.
 
-- [x] Test 02: train on real MNIST (`ylecun/mnist`) and report true test accuracy: **98.32%** ([details](tests/test_02_mnist/README.md))
-- [x] Draw-a-digit browser demo running the MNIST model with zero dependencies
-- [ ] Publish the MNIST model and demo on Hugging Face
-- [ ] Optional Web Worker / `worker_threads` data-parallel training across CPU cores
-- [ ] Publish to npm as `chittasutra`
-- [ ] Import the core engine into the testbench instead of keeping an inline copy
+**Done**
+
+- [x] Zero-dependency CPU training engine with Top-K experts, verified by finite-difference gradient checks
+- [x] Zero-dependency data I/O: Parquet, Snappy, Thrift, PNG and safetensors, checked pixel for pixel against `pyarrow` + Pillow
+- [x] Bit-identical pause and resume for long training runs
+- [x] Test 02: real MNIST at **98.32%** test accuracy, trained in 4.9 minutes on one laptop CPU core ([details](tests/test_02_mnist/README.md))
+- [x] Draw-a-digit demo, live on [GitHub Pages](https://kcjagadeep.github.io/ChittaSutra/)
+
+**Next: make what exists stronger**
+
+- [ ] Expert load balancing, so experts really specialise (Test 02 showed one expert always on)
+- [ ] Data augmentation (small shifts and rotations) and dropout, aiming past 99% on MNIST
+- [ ] Stacked hidden layers (2–4) for problems that need more depth
+- [ ] Multi-core training with `worker_threads` in Node.js and Web Workers in browsers
+- [ ] A browser-ready training bundle (no `node:fs` in the core), with `.ogcd` storage in IndexedDB, then used by the testbench in place of its inline copy
+- [ ] Publish the MNIST model and demo on Hugging Face, and the library on npm as `chittasutra`
+
+**Later: research toward today's out-of-scope workloads**
+
+- [ ] Self-learn mode: online and continual learning with a replay buffer, a held-out guardrail and automatic rollback
+- [ ] Quantised int8 inference and training
+- [ ] Small 2D convolution and lightweight sequence layers
+- [ ] Test 03: a character-level name generator
+- [ ] Test 04: a tiny frame-by-frame text-to-speech model with a pure-JavaScript Griffin-Lim vocoder
 
 ---
 
