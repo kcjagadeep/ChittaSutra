@@ -12,6 +12,8 @@
 ![Node 18+](https://img.shields.io/badge/node-%3E%3D18-a78bfa.svg)
 ![No GPU · No WASM · No native addons](https://img.shields.io/badge/GPU%20%C2%B7%20WASM%20%C2%B7%20C%2B%2B-none-fb7185.svg)
 
+**[Try the live demo: draw a digit, and a ChittaSutra model reads it in your browser →](https://kcjagadeep.github.io/ChittaSutra/)**
+
 <img src="docs/screenshots/testbench-training.png" alt="ChittaSutra browser testbench training a Top-2-of-4 Mixture-of-Experts model live on CPU" width="100%">
 
 </div>
@@ -91,7 +93,9 @@ On MNIST it converts all 70,000 images in about 1.5 seconds, and every pixel and
 
 ## Draw-a-digit demo
 
-Run `npm run demo:build`, then open `demo/mnist/index.html` straight from disk (no server needed): draw a digit and the Test 02 model (98.32% on MNIST) recognises it in your browser in a fraction of a millisecond, showing its confidence for every digit, the 28×28 image it sees and which experts it used.
+**Live: [kcjagadeep.github.io/ChittaSutra](https://kcjagadeep.github.io/ChittaSutra/)** (the [training testbench](https://kcjagadeep.github.io/ChittaSutra/testbench.html) is there too). It is rebuilt and published by GitHub Actions on every push to `main`, after the tests pass.
+
+To run it locally, run `npm run demo:build`, then open `demo/mnist/index.html` straight from disk (no server needed): draw a digit and the Test 02 model (98.32% on MNIST) recognises it in your browser in a fraction of a millisecond, showing its confidence for every digit, the 28×28 image it sees and which experts it used.
 
 Trained models leave ChittaSutra as standard **safetensors** files and run anywhere JavaScript runs, with the same zero-dependency rule:
 
