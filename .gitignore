@@ -7,3 +7,11 @@ gemini-code-*
 
 # Regenerate with: npm run test01:gen (seeded, byte-for-byte reproducible)
 tests/test_01_visual_signal_24x24/data/*.csv
+
+# Test 02: large training artefacts (weights are published on Hugging Face)
+tests/test_02_mnist/outputs/*/checkpoint.json
+tests/test_02_mnist/outputs/*/trainer-state.json
+tests/test_02_mnist/logs/
+
+# Demo build output (weights embedded); rebuild with: npm run demo:build
+demo/mnist/index.html
