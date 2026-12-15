@@ -262,7 +262,57 @@ function runMnistScaleBenchmark() {
   console.log(`       Projected 10-epoch MNIST CPU runtime: ~${est10EpochsMin.toFixed(2)} minutes`);
 }
 
+/**
+ * Verifies that pausing and resuming training gives bit-identical results to an uninterrupted run.
+ */
+function runResumeCheck() {
+  const make = () => {
+    const rng = createPrng(4242);
+    const count = 512;
+    const inputs = new Float32Array(count * 16);
+    const targets = new Uint8Array(count);
+    for (let i = 0; i < count; i++) {
+      targets[i] = i % 4;
+      for (let j = 0; j < 16; j++) inputs[i * 16 + j] = rng() + (j % 4 === targets[i] ? 1 : 0);
+    }
+    const data = new CortexDataset({ inputs, targets, count, inputDim: 16, targetDim: 1, task: 'classification' });
+    const model = new FastCortexModel(
+      { inputDim: 16, hiddenDim: 12, outputDim: 4, numExperts: 4, topK: 2, useMemory: true },
+      createPrng(99)
+    );
+    const trainer = new CpuTrainer({ model, trainData: data, valData: data, batchSize: 32, epochs: 4, warmupSteps: 5 });
+    return { model, trainer };
+  };
+
+  const full = make();
+  full.trainer.fit();
+
+  const statePath = path.join(os.tmpdir(), `chittasutra-resume-${process.pid}.json`);
+  const a = make();
+  // maxSeconds = 0 → pause after the first epoch of each session
+  let res = a.trainer.fit({ statePath, maxSeconds: 1e-9 });
+  let sessions = 1;
+  while (res.paused) {
+    const b = make();
+    res = b.trainer.fit({ statePath, maxSeconds: 1e-9 });
+    a.model = b.model;
+    sessions++;
+  }
+  fs.rmSync(statePath, { force: true });
+
+  const pa = full.model.allParams();
+  const pb = a.model.allParams();
+  for (let i = 0; i < pa.length; i++) {
+    for (let j = 0; j < pa[i].data.length; j++) {
+      assert.equal(pb[i].data[j], pa[i].data[j], 'resumed weights differ from uninterrupted run');
+    }
+  }
+  assert.equal(sessions, 4);
+  console.log(`[PASS] Pause/resume training: 4 sessions of 1 epoch == 1 uninterrupted run (bit-identical weights)`);
+}
+
 runGradientCheck();
 runBinaryRoundTripCheck();
+runResumeCheck();
 runTest01RegressionSanity();
 runMnistScaleBenchmark();
