@@ -259,6 +259,22 @@ test('CortexClassifier matches FastCortexModel.forward (batch 1) after safetenso
   }
 });
 
+test('CortexClassifier.setTopK changes experts used and validates its range', () => {
+  const rng = createPrng(5);
+  const model = new FastCortexModel({ inputDim: 12, hiddenDim: 8, outputDim: 3, numExperts: 4, topK: 2, useMemory: false }, rng);
+  const arch = { inputDim: 12, hiddenDim: 8, outputDim: 3, numExperts: 4, topK: 2 };
+  const clf = CortexClassifier.fromSafetensors(encodeSafetensors(checkpointToTensors(model.toCheckpoint()), { architecture: JSON.stringify(arch) }));
+  const x = Float32Array.from({ length: 12 }, () => rng());
+  for (const k of [1, 2, 3, 4]) {
+    const out = clf.setTopK(k).predict(x);
+    assert.equal(out.experts.length, k);
+    assert.ok(Math.abs(out.experts.reduce((a, e) => a + e.weight, 0) - 1) < 1e-6);
+    assert.equal(clf.activeParams(), 12 * 4 + 12 * 8 + 8 + k * (8 * 8 + 8) + 8 * 3 + 3);
+  }
+  assert.throws(() => clf.setTopK(0), RangeError);
+  assert.throws(() => clf.setTopK(5), RangeError);
+});
+
 test('mnistNormalize: crops, fits into 20×20 and centres a drawing', () => {
   const W = 100;
   const gray = new Uint8Array(W * W);
