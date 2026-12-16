@@ -16,6 +16,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { loadBinaryDataset } from '../src/dataset-loader.js';
+import { CortexClassifier } from '../src/inference/cortex-classifier.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({
@@ -62,6 +63,55 @@ if (fs.existsSync(testOgcd)) {
 }
 const n = samples.images.length;
 
+// Accuracy and speed for every Top-K on the full test set (the demo's K slider shows these).
+// Measured when the test set is present and saved to demo/mnist/k-sweep.json; read from there otherwise.
+const sweepPath = path.join(root, 'demo/mnist/k-sweep.json');
+let sweep;
+if (fs.existsSync(testOgcd)) {
+  const test = loadBinaryDataset(testOgcd);
+  const clf = CortexClassifier.fromSafetensors(new Uint8Array(fs.readFileSync(path.join(root, values.model))));
+  const trainedTopK = clf.topK;
+  const x = new Float32Array(test.inputDim);
+  sweep = { dataset: 'ylecun/mnist test split', images: test.count, trainedTopK, totalParams: clf.numParams, rows: [] };
+  const pixels = (i) => {
+    for (let j = 0; j < x.length; j++) x[j] = test.inputs[i * x.length + j] / 255;
+    return x;
+  };
+  // Timing: warm up, then keep the fastest of 3 passes over 2,000 images (single-run timings are noisy)
+  const timeK = (k) => {
+    clf.setTopK(k);
+    let best = Infinity;
+    for (let pass = 0; pass < 3; pass++) {
+      const t0 = performance.now();
+      for (let i = 0; i < 2000; i++) clf.predict(pixels(i));
+      best = Math.min(best, (performance.now() - t0) / 2000);
+    }
+    return best;
+  };
+  for (let k = 1; k <= clf.numExperts; k++) timeK(k); // warm-up for every K
+  for (let k = 1; k <= clf.numExperts; k++) {
+    clf.setTopK(k);
+    let correct = 0;
+    let leadWeight = 0;
+    for (let i = 0; i < test.count; i++) {
+      const out = clf.predict(pixels(i));
+      if (out.label === test.targets[i]) correct++;
+      leadWeight += out.experts[0].weight;
+    }
+    sweep.rows.push({
+      k,
+      correct,
+      accuracy: Number((correct / test.count).toFixed(5)),
+      activeParams: clf.activeParams(k),
+      avgLeadExpertWeight: Number((leadWeight / test.count).toFixed(5)),
+      msPerImageNode: Number(timeK(k).toFixed(4))
+    });
+  }
+  fs.writeFileSync(sweepPath, JSON.stringify(sweep, null, 2) + '\n');
+} else {
+  sweep = JSON.parse(fs.readFileSync(sweepPath, 'utf8'));
+}
+
 const modelPath = path.join(root, values.model);
 const modelBytes = fs.readFileSync(modelPath);
 const outPath = path.join(root, values.out);
@@ -69,6 +119,7 @@ let html = fs.readFileSync(path.join(root, 'demo/mnist/demo.src.html'), 'utf8');
 html = html
   .replace('/*__CHITTASUTRA_LIB__*/', () => bundle)
   .replace('__SAMPLES__', () => JSON.stringify(samples))
+  .replace('__KSWEEP__', () => JSON.stringify(sweep))
   .replace('__MODEL_URL__', () => (values.external ? './model.safetensors' : ''))
   .replace('__MODEL_B64__', () => (values.external ? '' : modelBytes.toString('base64')));
 
@@ -76,4 +127,4 @@ fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, html);
 if (values.external) fs.copyFileSync(modelPath, path.join(path.dirname(outPath), 'model.safetensors'));
 
-console.log(`[PASS] ${path.relative(root, outPath)} · ${(html.length / 1e6).toFixed(2)} MB · ${n} sample images · model ${values.external ? 'fetched from ./model.safetensors' : 'embedded'}`);
+console.log(`[PASS] ${path.relative(root, outPath)} · ${(html.length / 1e6).toFixed(2)} MB · ${n} sample images · Top-K sweep ${sweep.rows.map((r) => `K${r.k}=${(r.accuracy * 100).toFixed(2)}%`).join(' ')} · model ${values.external ? 'fetched from ./model.safetensors' : 'embedded'}`);
