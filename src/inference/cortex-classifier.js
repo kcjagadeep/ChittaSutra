@@ -10,6 +10,7 @@
  *   out.label;      // 7
  *   out.probs;      // Float32Array [numClasses], softmax
  *   out.experts;    // [{ index: 3, weight: 0.71 }, { index: 0, weight: 0.29 }]
+ *   clf.setTopK(4);  // use 4 experts per input instead of the trained value
  *
  * The computation matches FastCortexModel.forward() with batch size 1 and memory off.
  */
@@ -51,6 +52,27 @@ export class CortexClassifier {
     const arch = JSON.parse(metadata.architecture);
     const w = Object.fromEntries(Object.entries(tensors).map(([k, t]) => [k, t.data]));
     return new CortexClassifier(arch, w, metadata);
+  }
+
+  /**
+   * Changes how many experts are used per input (1..numExperts) without retraining.
+   * Accuracy may change, since the model was trained with arch.topK.
+   * @param {number} k
+   */
+  setTopK(k) {
+    const v = Math.round(Number(k));
+    if (!(v >= 1 && v <= this.numExperts)) throw new RangeError(`topK must be between 1 and ${this.numExperts}`);
+    this.topK = v;
+    return this;
+  }
+
+  /**
+   * Parameters actually used to classify one input at a given Top-K.
+   * @param {number} [k=this.topK]
+   */
+  activeParams(k = this.topK) {
+    const { inputDim: d, hiddenDim: h, outputDim: o, numExperts: e } = this.arch;
+    return d * e + d * h + h + k * (h * h + h) + h * o + o;
   }
 
   /** Total parameter count. */
