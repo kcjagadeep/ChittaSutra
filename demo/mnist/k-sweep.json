@@ -1,0 +1,72 @@
+{
+  "dataset": "ylecun/mnist test split",
+  "images": 10000,
+  "trainedTopK": 2,
+  "totalParams": 736138,
+  "rows": [
+    {
+      "k": 1,
+      "correct": 9830,
+      "accuracy": 0.983,
+      "activeParams": 275594,
+      "avgLeadExpertWeight": 1,
+      "msPerImageNode": 0.1267
+    },
+    {
+      "k": 2,
+      "correct": 9832,
+      "accuracy": 0.9832,
+      "activeParams": 341386,
+      "avgLeadExpertWeight": 0.99731,
+      "msPerImageNode": 0.1225
+    },
+    {
+      "k": 3,
+      "correct": 9831,
+      "accuracy": 0.9831,
+      "activeParams": 407178,
+      "avgLeadExpertWeight": 0.99554,
+      "msPerImageNode": 0.1444
+    },
+    {
+      "k": 4,
+      "correct": 9832,
+      "accuracy": 0.9832,
+      "activeParams": 472970,
+      "avgLeadExpertWeight": 0.99419,
+      "msPerImageNode": 0.1583
+    },
+    {
+      "k": 5,
+      "correct": 9832,
+      "accuracy": 0.9832,
+      "activeParams": 538762,
+      "avgLeadExpertWeight": 0.99312,
+      "msPerImageNode": 0.1919
+    },
+    {
+      "k": 6,
+      "correct": 9831,
+      "accuracy": 0.9831,
+      "activeParams": 604554,
+      "avgLeadExpertWeight": 0.99226,
+      "msPerImageNode": 0.2217
+    },
+    {
+      "k": 7,
+      "correct": 9831,
+      "accuracy": 0.9831,
+      "activeParams": 670346,
+      "avgLeadExpertWeight": 0.99159,
+      "msPerImageNode": 0.2683
+    },
+    {
+      "k": 8,
+      "correct": 9830,
+      "accuracy": 0.983,
+      "activeParams": 736138,
+      "avgLeadExpertWeight": 0.99117,
+      "msPerImageNode": 0.2778
+    }
+  ]
+}
