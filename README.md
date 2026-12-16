@@ -144,7 +144,7 @@ On MNIST it converts all 70,000 images in about 1.5 seconds, and every pixel and
 
 **Live: [kcjagadeep.github.io/ChittaSutra](https://kcjagadeep.github.io/ChittaSutra/)**. It is rebuilt and published by GitHub Actions on every push to `main`, after the tests pass.
 
-To run it locally, run `npm run demo:build`, then open `demo/mnist/index.html` straight from disk (no server needed): draw a digit and the Test 02 model (98.32% on MNIST) recognises it in your browser in a fraction of a millisecond, showing its confidence for every digit, the 28×28 image it sees and which experts it used.
+To run it locally, run `npm run demo:build`, then open `demo/mnist/index.html` straight from disk (no server needed): draw a digit and the Test 02 model (98.32% on MNIST) recognises it in your browser in a fraction of a millisecond, showing its confidence for every digit, the 28×28 image it sees and which experts it used. A **Top-K slider** changes how many experts run per digit (1–8) without retraining, and shows accuracy and cost for each K measured on all 10,000 test images.
 
 Trained models leave ChittaSutra as standard **safetensors** files and run anywhere JavaScript runs, with the same zero-dependency rule:
 
@@ -154,6 +154,7 @@ import { CortexClassifier, mnistNormalize } from './src/index.js';
 const clf = CortexClassifier.fromSafetensors(bytes);   // e.g. models/chittasutra-mnist/model.safetensors
 const x = mnistNormalize(grayPixels, width, height);    // any-size drawing → MNIST-style 28×28
 clf.predict(x);                                         // { label, probs, logits, experts }
+clf.setTopK(4);                                         // use 4 experts per input instead of the trained 2
 ```
 
 ```bash
