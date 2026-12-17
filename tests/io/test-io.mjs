@@ -233,6 +233,24 @@ test('safetensors: round trip with metadata, aligned data', () => {
   assert.deepEqual([...tensors.b.data], [...b]);
 });
 
+test('safetensors: decodes a Node Buffer (fs.readFileSync) without reading wrong offsets', () => {
+  const a = Float32Array.from([0.25, -1.5, 3]);
+  const b = Float32Array.from([7, 8]);
+  const bytes = encodeSafetensors({ a: { data: a, shape: [3] }, b: { data: b, shape: [2] } });
+  // Inside a larger shared ArrayBuffer at a non-zero offset, like Node's pooled/file buffers
+  const pool = new ArrayBuffer(bytes.length + 64);
+  const buf = Buffer.from(pool, 24, bytes.length);
+  buf.set(bytes);
+  const { tensors } = decodeSafetensors(buf);
+  assert.deepEqual([...tensors.a.data], [...a]);
+  assert.deepEqual([...tensors.b.data], [...b]);
+  const tmp = path.join(os.tmpdir(), `chittasutra-st-${process.pid}.safetensors`);
+  fs.writeFileSync(tmp, bytes);
+  const fromFile = decodeSafetensors(fs.readFileSync(tmp));
+  fs.rmSync(tmp, { force: true });
+  assert.deepEqual([...fromFile.tensors.b.data], [...b]);
+});
+
 test('safetensors: F16 tensors decode to Float32', () => {
   // values 1.0 (0x3c00), -2.0 (0xc000), 0.5 (0x3800)
   const header = JSON.stringify({ h: { dtype: 'F16', shape: [3], data_offsets: [0, 6] } });
