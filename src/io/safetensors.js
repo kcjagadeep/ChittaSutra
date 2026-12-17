@@ -105,7 +105,8 @@ export function decodeSafetensors(input) {
     const count = info.shape.reduce((a, b) => a * b, 1);
     if (end - start !== count * spec.bytes) throw new Error(`safetensors: size mismatch for "${name}"`);
     // Copy into a fresh, aligned buffer (file offsets are not guaranteed to be aligned)
-    const raw = bytes.slice(base + start, base + end);
+    // Uint8Array.prototype.slice always copies; Buffer#slice (from fs.readFileSync) returns a view instead
+    const raw = Uint8Array.prototype.slice.call(bytes, base + start, base + end);
     let data;
     if (info.dtype === 'F16') {
       data = new Float32Array(count);
